@@ -116,6 +116,29 @@
     }
     .status.safe { border-color: var(--safe); }
     .status.danger { border-color: var(--danger); background: #fef2f2; }
+    .status.loading {
+      border-color: #0ea5e9;
+      background: #eff6ff;
+    }
+    .spinner-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 3px solid #bfdbfe;
+      border-top-color: #0284c7;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
     #foodResultTitle {
       font-size: 38px;
       font-weight: 900;
@@ -155,6 +178,19 @@
       padding-left: 22px;
     }
     li { margin-bottom: 4px; }
+    #weightTrendChart {
+      width: 100%;
+      height: 130px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      margin-top: 8px;
+    }
+    #weightTrendNote {
+      margin-top: 6px;
+      font-size: 16px;
+      color: #334155;
+    }
     #callVet {
       position: fixed;
       left: 16px;
@@ -194,6 +230,10 @@
           <div id="foodResultTitle">Search a food item</div>
           <p><strong>Why:</strong> <span id="foodWhy">Leo Guard will explain if it is safe or toxic.</span></p>
           <p><strong>Leo Tip:</strong> <span id="foodTip">Always check before sharing your snack.</span></p>
+          <div id="globalSearchStatus" class="spinner-row" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Searching Global Database...</span>
+          </div>
         </div>
       </div>
     </section>
@@ -213,13 +253,16 @@
         <p id="treatWarning" style="font-weight: 800; margin-top: 8px;"></p>
         <h3 style="margin-top: 12px;">Last 5 Entries</h3>
         <ul id="weightHistory"></ul>
+        <h3 style="margin-top: 12px;">Monthly Trend</h3>
+        <canvas id="weightTrendChart" width="700" height="130" aria-label="Monthly weight trend graph"></canvas>
+        <p id="weightTrendNote">Add at least 2 entries this month to see Leo's trend.</p>
       </div>
     </section>
 
     <section id="helpTab" class="tab-panel">
       <div class="card">
         <h2>Settings / Help</h2>
-        <p><strong>Offline Ready:</strong> Food Search and Weight Log run from local data and storage.</p>
+        <p><strong>Offline Ready:</strong> Red-alert foods work offline; global ingredient lookup needs internet.</p>
         <p><strong>Data Safety:</strong> Leo's weight and treat progress are saved on this device only.</p>
         <p><strong>Emergency:</strong> Use the button at the bottom to call your vet immediately.</p>
       </div>
@@ -229,7 +272,7 @@
   <a id="callVet" class="btn btn-danger" href="tel:+18001234567">Call Vet</a>
 
   <script>
-    const FOOD_DB = [
+    const localSafetyList = [
       { name: "chocolate", status: "danger", why: "Contains theobromine, which is toxic to dogs.", tip: "Keep all cocoa products far from Leo." },
       { name: "grapes", status: "danger", why: "Can cause sudden kidney failure in dogs.", tip: "Never share raisins or grape snacks." },
       { name: "raisins", status: "danger", why: "Highly toxic and linked to kidney failure.", tip: "Check cookies and cereals for hidden raisins." },
@@ -265,7 +308,20 @@
       { name: "mushrooms", status: "danger", why: "Wild mushrooms can be highly toxic.", tip: "Treat unknown mushrooms as dangerous." }
     ];
 
-    const STORAGE_KEY = "leo-guard.v1";
+    const TOXIC_INGREDIENT_KEYWORDS = [
+      "onion",
+      "onion powder",
+      "garlic",
+      "garlic powder",
+      "xylitol",
+      "raisin",
+      "raisins",
+      "grape",
+      "grapes",
+      "chocolate",
+      "cocoa"
+    ];
+    const STORAGE_KEY = "leo-guard.v2";
     const state = {
       lastFoodState: "neutral",
       treatCount: 0,
@@ -285,6 +341,7 @@
       foodWhy: $("foodWhy"),
       foodTip: $("foodTip"),
       resultCard: $("resultCard"),
+      globalSearchStatus: $("globalSearchStatus"),
       weightInput: $("weightInput"),
       saveWeightBtn: $("saveWeightBtn"),
       weightStatus: $("weightStatus"),
@@ -293,6 +350,8 @@
       resetTreatBtn: $("resetTreatBtn"),
       treatWarning: $("treatWarning"),
       weightHistory: $("weightHistory"),
+      weightTrendChart: $("weightTrendChart"),
+      weightTrendNote: $("weightTrendNote"),
       callVet: $("callVet")
     };
 
@@ -308,7 +367,17 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (typeof parsed !== "object" || !parsed) return;
-        if (Array.isArray(parsed.weightHistory)) state.weightHistory = parsed.weightHistory.slice(0, 5);
+        if (Array.isArray(parsed.weightHistory)) {
+          state.weightHistory = parsed.weightHistory.slice(0, 120).map((entry) => {
+            if (!entry || typeof entry.kg !== "number") return null;
+            const fallbackISO = typeof entry.dateISO === "string" ? entry.dateISO : new Date().toISOString();
+            return {
+              kg: entry.kg,
+              date: entry.date || new Date(fallbackISO).toLocaleDateString(),
+              dateISO: fallbackISO
+            };
+          }).filter(Boolean);
+        }
         if (typeof parsed.treatCount === "number") state.treatCount = parsed.treatCount;
         if (typeof parsed.lastFoodState === "string") state.lastFoodState = parsed.lastFoodState;
       } catch (_) {}
@@ -323,8 +392,75 @@
     function findFood(nameRaw) {
       const name = String(nameRaw || "").trim().toLowerCase();
       if (!name) return null;
-      return FOOD_DB.find((item) => item.name === name) ||
-        FOOD_DB.find((item) => name.includes(item.name) || item.name.includes(name));
+      return localSafetyList.find((item) => item.name === name) ||
+        localSafetyList.find((item) => name.includes(item.name) || item.name.includes(name));
+    }
+
+    function setGlobalSearchLoading(isLoading) {
+      el.globalSearchStatus.hidden = !isLoading;
+      if (isLoading) {
+        el.resultCard.className = "status loading";
+        applyBodyState("neutral");
+      }
+    }
+
+    function normalizeIngredientText(ingredients) {
+      return ingredients
+        .join(" ")
+        .toLowerCase()
+        .replace(/[(),.;]/g, " ");
+    }
+
+    function analyzeIngredients(ingredients) {
+      const ingredientText = normalizeIngredientText(ingredients);
+      const matched = TOXIC_INGREDIENT_KEYWORDS.filter((keyword) => ingredientText.includes(keyword));
+      return Array.from(new Set(matched));
+    }
+
+    async function fetchGlobalFoodData(foodQuery) {
+      const encoded = encodeURIComponent(foodQuery);
+      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&json=1&page_size=5`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("global-fetch-failed");
+      const data = await response.json();
+      if (!data || !Array.isArray(data.products) || !data.products.length) return null;
+
+      const productWithIngredients = data.products.find((product) => Array.isArray(product.ingredients_tags) && product.ingredients_tags.length) ||
+        data.products.find((product) => typeof product.ingredients_text === "string" && product.ingredients_text.trim());
+      if (!productWithIngredients) return { productName: data.products[0].product_name || foodQuery, ingredients: [] };
+
+      const ingredientPieces = [];
+      if (typeof productWithIngredients.ingredients_text === "string" && productWithIngredients.ingredients_text.trim()) {
+        ingredientPieces.push(...productWithIngredients.ingredients_text.split(/[,/]/g).map((part) => part.trim()).filter(Boolean));
+      }
+      if (Array.isArray(productWithIngredients.ingredients_tags)) {
+        productWithIngredients.ingredients_tags.forEach((tag) => {
+          const cleaned = String(tag || "").replace(/^en:/, "").replace(/-/g, " ").trim();
+          if (cleaned) ingredientPieces.push(cleaned);
+        });
+      }
+      return {
+        productName: productWithIngredients.product_name || foodQuery,
+        ingredients: Array.from(new Set(ingredientPieces))
+      };
+    }
+
+    function renderUnknownItem() {
+      el.foodResultTitle.textContent = "UNKNOWN ITEM";
+      el.foodWhy.textContent = "We can't verify this for Leo.";
+      el.foodTip.textContent = "To be safe, DON'T FEED it until you check with a vet.";
+      el.resultCard.className = "status danger";
+      applyBodyState("danger");
+      persist();
+    }
+
+    function renderOfflineUncommon() {
+      el.foodResultTitle.textContent = "OFFLINE SEARCH LIMIT";
+      el.foodWhy.textContent = "You're offline! I can only check common toxic items right now.";
+      el.foodTip.textContent = "Connect to Wi-Fi to search the world database.";
+      el.resultCard.className = "status";
+      applyBodyState("neutral");
+      persist();
     }
 
     function renderFoodResult(item, sourceLabel) {
@@ -344,6 +480,61 @@
       el.resultCard.className = `status ${isDanger ? "danger" : "safe"}`;
       applyBodyState(isDanger ? "danger" : "safe");
       persist();
+    }
+
+    function renderGlobalResult(foodQuery, globalData) {
+      if (!globalData) {
+        renderUnknownItem();
+        return;
+      }
+
+      const ingredientHits = analyzeIngredients(globalData.ingredients);
+      if (ingredientHits.length) {
+        renderFoodResult({
+          status: "danger",
+          why: `Safety Filter found risky ingredients: ${ingredientHits.join(", ")}.`,
+          tip: "Avoid feeding this item and contact your vet if Leo already ate some."
+        }, "Open Food Facts + Safety Filter");
+        return;
+      }
+
+      if (!globalData.ingredients.length) {
+        renderUnknownItem();
+        return;
+      }
+
+      const preview = globalData.ingredients.slice(0, 4).join(", ");
+      renderFoodResult({
+        status: "safe",
+        why: `No toxic keyword hits detected in listed ingredients for ${globalData.productName || foodQuery}.`,
+        tip: `Ingredients sampled: ${preview || "none"}`
+      }, "Open Food Facts + Safety Filter");
+    }
+
+    async function runFoodSearch() {
+      const query = String(el.foodInput.value || "").trim();
+      if (!query) return;
+
+      const localMatch = findFood(query);
+      if (localMatch) {
+        renderFoodResult(localMatch, "local red-alert list");
+        return;
+      }
+
+      if (!navigator.onLine) {
+        renderOfflineUncommon();
+        return;
+      }
+
+      try {
+        setGlobalSearchLoading(true);
+        const globalData = await fetchGlobalFoodData(query);
+        renderGlobalResult(query, globalData);
+      } catch (_) {
+        renderUnknownItem();
+      } finally {
+        setGlobalSearchLoading(false);
+      }
     }
 
     function weightMessage(kg) {
@@ -380,6 +571,73 @@
       });
     }
 
+    function renderWeightTrend() {
+      const ctx = el.weightTrendChart.getContext("2d");
+      if (!ctx) return;
+
+      const now = new Date();
+      const monthEntries = state.weightHistory
+        .filter((entry) => entry && entry.dateISO)
+        .filter((entry) => {
+          const d = new Date(entry.dateISO);
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        })
+        .sort((a, b) => new Date(a.dateISO) - new Date(b.dateISO));
+
+      ctx.clearRect(0, 0, el.weightTrendChart.width, el.weightTrendChart.height);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, el.weightTrendChart.width, el.weightTrendChart.height);
+
+      if (monthEntries.length < 2) {
+        el.weightTrendNote.textContent = "Add at least 2 entries this month to see Leo's trend.";
+        return;
+      }
+
+      const values = monthEntries.map((entry) => entry.kg);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const spread = Math.max(max - min, 0.2);
+      const pad = 14;
+      const w = el.weightTrendChart.width;
+      const h = el.weightTrendChart.height;
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, h - pad);
+      ctx.lineTo(w - pad, h - pad);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#059669";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      monthEntries.forEach((entry, index) => {
+        const x = pad + (index * (w - pad * 2)) / (monthEntries.length - 1);
+        const y = h - pad - ((entry.kg - min) / spread) * (h - pad * 2);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      monthEntries.forEach((entry, index) => {
+        const x = pad + (index * (w - pad * 2)) / (monthEntries.length - 1);
+        const y = h - pad - ((entry.kg - min) / spread) * (h - pad * 2);
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const trendDelta = monthEntries[monthEntries.length - 1].kg - monthEntries[0].kg;
+      if (trendDelta > 0.2) {
+        el.weightTrendNote.textContent = "Trend: Leo is gaining this month (chunkier).";
+      } else if (trendDelta < -0.2) {
+        el.weightTrendNote.textContent = "Trend: Leo is leaning out this month.";
+      } else {
+        el.weightTrendNote.textContent = "Trend: Leo's weight is stable this month.";
+      }
+    }
+
     async function openCamera() {
       el.cameraBox.hidden = false;
       try {
@@ -402,7 +660,7 @@
     }
 
     function simulateScan() {
-      const sample = FOOD_DB[Math.floor(Math.random() * FOOD_DB.length)];
+      const sample = localSafetyList[Math.floor(Math.random() * localSafetyList.length)];
       el.foodInput.value = sample.name;
       renderFoodResult(sample, "AI scan simulation");
     }
@@ -418,10 +676,7 @@
         btn.addEventListener("click", () => setTab(btn.dataset.tab));
       });
 
-      el.searchFoodBtn.addEventListener("click", () => {
-        const food = findFood(el.foodInput.value);
-        renderFoodResult(food, "text search");
-      });
+      el.searchFoodBtn.addEventListener("click", runFoodSearch);
 
       el.foodInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") el.searchFoodBtn.click();
@@ -437,13 +692,15 @@
         const now = new Date();
         state.weightHistory.unshift({
           kg,
-          date: now.toLocaleDateString()
+          date: now.toLocaleDateString(),
+          dateISO: now.toISOString()
         });
-        state.weightHistory = state.weightHistory.slice(0, 5);
+        state.weightHistory = state.weightHistory.slice(0, 120);
         el.weightInput.value = "";
         persist();
         renderWeightStatus();
         renderHistory();
+        renderWeightTrend();
       });
 
       el.addTreatBtn.addEventListener("click", () => {
@@ -472,6 +729,7 @@
       renderWeightStatus();
       renderTreats();
       renderHistory();
+      renderWeightTrend();
       bind();
       registerServiceWorker();
     }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "leo-guard-v1";
+const CACHE_NAME = "leo-guard-v2";
 const OFFLINE_ASSETS = ["./", "./index.html", "./manifest.json", "./sw.js"];
 
 self.addEventListener("install", (event) => {
