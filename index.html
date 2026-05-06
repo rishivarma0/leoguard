@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="description" content="Leo Guard - Ultimate Shih Tzu Safety App" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Leo Guard</title>
+  <style>
+    :root {
+      --safe: #059669;
+      --danger: #dc2626;
+      --ink: #0f172a;
+      --bg: #ecfdf5;
+      --card: #ffffff;
+      --card-border: #bbf7d0;
+      --button-text: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.4;
+      padding: 16px;
+      padding-bottom: 120px;
+      transition: background 0.25s ease;
+    }
+    body.state-safe {
+      --bg: #ecfdf5;
+      --card-border: #86efac;
+    }
+    body.state-danger {
+      --bg: #fef2f2;
+      --card-border: #fca5a5;
+    }
+    body.state-neutral {
+      --bg: #f8fafc;
+      --card-border: #cbd5e1;
+    }
+    .shell {
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 40px; line-height: 1.1; }
+    h2 { font-size: 30px; line-height: 1.2; margin-bottom: 10px; }
+    h3 { font-size: 24px; line-height: 1.2; margin-bottom: 10px; }
+    .muted { color: #334155; }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      background: color-mix(in srgb, var(--bg) 88%, #fff 12%);
+      padding: 10px 0;
+      z-index: 10;
+    }
+    .tab-btn {
+      border: 3px solid #0f172a;
+      background: #fff;
+      border-radius: 14px;
+      min-height: 62px;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #fff;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .field {
+      width: 100%;
+      min-height: 62px;
+      border-radius: 12px;
+      border: 2px solid #1e293b;
+      padding: 12px;
+      font-size: 22px;
+      margin: 10px 0;
+      background: #fff;
+    }
+    .btn {
+      width: 100%;
+      min-height: 64px;
+      border-radius: 14px;
+      border: none;
+      font-size: 24px;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--button-text);
+      background: #1e293b;
+      margin: 8px 0;
+    }
+    .btn-safe { background: var(--safe); }
+    .btn-danger { background: var(--danger); }
+    .status {
+      border-radius: 14px;
+      padding: 14px;
+      border: 3px solid #1e293b;
+      margin-top: 10px;
+      background: #fff;
+    }
+    .status.safe { border-color: var(--safe); }
+    .status.danger { border-color: var(--danger); background: #fef2f2; }
+    #foodResultTitle {
+      font-size: 38px;
+      font-weight: 900;
+      margin-bottom: 10px;
+      line-height: 1.05;
+    }
+    .camera-box {
+      border: 3px dashed #1e293b;
+      border-radius: 16px;
+      padding: 10px;
+      background: #f8fafc;
+      margin-top: 10px;
+    }
+    #cameraPreview {
+      width: 100%;
+      max-height: 320px;
+      border-radius: 12px;
+      background: #e2e8f0;
+      object-fit: cover;
+    }
+    .treat-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 26px;
+      font-weight: 900;
+      border-radius: 12px;
+      padding: 8px 14px;
+      border: 3px solid #1e293b;
+      background: #fff;
+    }
+    ul {
+      margin: 0;
+      padding-left: 22px;
+    }
+    li { margin-bottom: 4px; }
+    #callVet {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 20;
+      display: none;
+    }
+    #callVet.visible { display: block; }
+  </style>
+</head>
+<body class="state-neutral">
+  <main class="shell">
+    <header class="card">
+      <h1>Leo Guard</h1>
+      <p class="muted">Veterinary safety companion for your Shih Tzu.</p>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="foodTab">Food Search</button>
+      <button class="tab-btn" data-tab="weightTab">Weight Log</button>
+      <button class="tab-btn" data-tab="helpTab">Settings / Help</button>
+    </nav>
+
+    <section id="foodTab" class="tab-panel active">
+      <div class="card">
+        <h2>Food Safety Search</h2>
+        <input id="foodInput" class="field" placeholder="Type food name (e.g., grapes)" />
+        <button id="searchFoodBtn" class="btn btn-safe">Check Food Safety</button>
+        <button id="scanFoodBtn" class="btn">Scan Food</button>
+        <div class="camera-box" id="cameraBox" hidden>
+          <video id="cameraPreview" autoplay playsinline muted></video>
+          <button id="simulateScanBtn" class="btn btn-safe">Simulate AI Classification</button>
+          <button id="closeCameraBtn" class="btn btn-danger">Close Camera</button>
+        </div>
+        <div id="resultCard" class="status">
+          <div id="foodResultTitle">Search a food item</div>
+          <p><strong>Why:</strong> <span id="foodWhy">Leo Guard will explain if it is safe or toxic.</span></p>
+          <p><strong>Leo Tip:</strong> <span id="foodTip">Always check before sharing your snack.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="weightTab" class="tab-panel">
+      <div class="card">
+        <h2>Leo's Weight Tracker</h2>
+        <input id="weightInput" type="number" step="0.1" min="0" class="field" placeholder="Enter Leo's weight in kg" />
+        <button id="saveWeightBtn" class="btn btn-safe">Save Weight</button>
+        <div id="weightStatus" class="status"></div>
+        <h3 style="margin-top: 12px;">Treat Budget</h3>
+        <div class="treat-row">
+          <span class="badge">Treats: <span id="treatCount">0</span></span>
+          <button id="addTreatBtn" class="btn" style="max-width: 260px;">+1 Treat</button>
+          <button id="resetTreatBtn" class="btn btn-danger" style="max-width: 260px;">Reset Today</button>
+        </div>
+        <p id="treatWarning" style="font-weight: 800; margin-top: 8px;"></p>
+        <h3 style="margin-top: 12px;">Last 5 Entries</h3>
+        <ul id="weightHistory"></ul>
+      </div>
+    </section>
+
+    <section id="helpTab" class="tab-panel">
+      <div class="card">
+        <h2>Settings / Help</h2>
+        <p><strong>Offline Ready:</strong> Food Search and Weight Log run from local data and storage.</p>
+        <p><strong>Data Safety:</strong> Leo's weight and treat progress are saved on this device only.</p>
+        <p><strong>Emergency:</strong> Use the button at the bottom to call your vet immediately.</p>
+      </div>
+    </section>
+  </main>
+
+  <a id="callVet" class="btn btn-danger" href="tel:+18001234567">Call Vet</a>
+
+  <script>
+    const FOOD_DB = [
+      { name: "chocolate", status: "danger", why: "Contains theobromine, which is toxic to dogs.", tip: "Keep all cocoa products far from Leo." },
+      { name: "grapes", status: "danger", why: "Can cause sudden kidney failure in dogs.", tip: "Never share raisins or grape snacks." },
+      { name: "raisins", status: "danger", why: "Highly toxic and linked to kidney failure.", tip: "Check cookies and cereals for hidden raisins." },
+      { name: "onions", status: "danger", why: "Damages red blood cells and causes anemia.", tip: "Avoid onion powder in seasoned food." },
+      { name: "garlic", status: "danger", why: "Can injure red blood cells and upset the stomach.", tip: "Skip garlic bread and garlic sauces." },
+      { name: "xylitol", status: "danger", why: "Can trigger severe low blood sugar and liver injury.", tip: "Check sugar-free gum and peanut butter labels." },
+      { name: "avocado", status: "danger", why: "Contains persin and high fat, risky for sensitive dogs.", tip: "Keep guacamole and pits away." },
+      { name: "macadamia nuts", status: "danger", why: "Can cause weakness, tremors, and vomiting.", tip: "Avoid all nut-mix leftovers." },
+      { name: "alcohol", status: "danger", why: "Affects nervous system and can be life-threatening.", tip: "Never let Leo lick spilled drinks." },
+      { name: "coffee", status: "danger", why: "Caffeine can cause dangerous heart and nerve symptoms.", tip: "Secure coffee grounds and cups." },
+      { name: "tea", status: "danger", why: "Caffeine in tea can overstimulate dogs.", tip: "Keep tea bags out of reach." },
+      { name: "cooked bones", status: "danger", why: "Can splinter and damage gut or throat.", tip: "Choose vet-approved chew options only." },
+      { name: "raw dough", status: "danger", why: "Expands in the stomach and may produce alcohol.", tip: "Do not let Leo near baking prep." },
+      { name: "candy", status: "danger", why: "Often contains sugar, chocolate, or xylitol.", tip: "Store sweets in closed cabinets." },
+      { name: "blueberries", status: "safe", why: "Low-calorie fruit with antioxidants.", tip: "Serve 2-3 berries at a time." },
+      { name: "carrots", status: "safe", why: "Crunchy, low-calorie, and rich in fiber.", tip: "Cut carrots into tiny bites to prevent choking." },
+      { name: "apple", status: "safe", why: "Good fiber and vitamins when seeds are removed.", tip: "Remove core and seeds first." },
+      { name: "banana", status: "safe", why: "Safe in moderation and easy to digest.", tip: "Small slices make ideal training rewards." },
+      { name: "pumpkin", status: "safe", why: "Supports digestion and stool quality.", tip: "Use plain pumpkin, not pie filling." },
+      { name: "cucumber", status: "safe", why: "Hydrating and low calorie snack.", tip: "Peel and slice thin for easier chewing." },
+      { name: "watermelon", status: "safe", why: "Hydrating fruit if seeds and rind are removed.", tip: "Offer seedless cubes only." },
+      { name: "sweet potato", status: "safe", why: "Nutritious and gentle when cooked plain.", tip: "Mash lightly with no spices." },
+      { name: "rice", status: "safe", why: "Plain cooked rice is easy on upset stomach.", tip: "Serve small portions with plain protein." },
+      { name: "chicken", status: "safe", why: "Lean protein if unseasoned and boneless.", tip: "Boil plain and shred into small pieces." },
+      { name: "salmon", status: "safe", why: "Good omega-3 source when cooked thoroughly.", tip: "Remove all bones before serving." },
+      { name: "egg", status: "safe", why: "Cooked egg is protein-rich and dog-safe.", tip: "Serve fully cooked, no butter or salt." },
+      { name: "oatmeal", status: "safe", why: "Can support digestion in moderate portions.", tip: "Use plain oats with water only." },
+      { name: "peanut butter", status: "safe", why: "Usually safe if xylitol-free.", tip: "Always check ingredient labels first." },
+      { name: "yogurt", status: "safe", why: "Plain unsweetened yogurt can be dog-safe.", tip: "Offer a spoonful and monitor tolerance." },
+      { name: "broccoli", status: "safe", why: "Safe in small amounts and contains vitamins.", tip: "Steam lightly and chop small." },
+      { name: "spinach", status: "safe", why: "Can be fed occasionally in tiny portions.", tip: "Steam and serve sparingly." },
+      { name: "strawberries", status: "safe", why: "Safe fruit treat with antioxidants.", tip: "Slice small and avoid sugary syrups." },
+      { name: "mushrooms", status: "danger", why: "Wild mushrooms can be highly toxic.", tip: "Treat unknown mushrooms as dangerous." }
+    ];
+
+    const STORAGE_KEY = "leo-guard.v1";
+    const state = {
+      lastFoodState: "neutral",
+      treatCount: 0,
+      weightHistory: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      foodInput: $("foodInput"),
+      searchFoodBtn: $("searchFoodBtn"),
+      scanFoodBtn: $("scanFoodBtn"),
+      cameraBox: $("cameraBox"),
+      cameraPreview: $("cameraPreview"),
+      simulateScanBtn: $("simulateScanBtn"),
+      closeCameraBtn: $("closeCameraBtn"),
+      foodResultTitle: $("foodResultTitle"),
+      foodWhy: $("foodWhy"),
+      foodTip: $("foodTip"),
+      resultCard: $("resultCard"),
+      weightInput: $("weightInput"),
+      saveWeightBtn: $("saveWeightBtn"),
+      weightStatus: $("weightStatus"),
+      treatCount: $("treatCount"),
+      addTreatBtn: $("addTreatBtn"),
+      resetTreatBtn: $("resetTreatBtn"),
+      treatWarning: $("treatWarning"),
+      weightHistory: $("weightHistory"),
+      callVet: $("callVet")
+    };
+
+    let cameraStream = null;
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function hydrate() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== "object" || !parsed) return;
+        if (Array.isArray(parsed.weightHistory)) state.weightHistory = parsed.weightHistory.slice(0, 5);
+        if (typeof parsed.treatCount === "number") state.treatCount = parsed.treatCount;
+        if (typeof parsed.lastFoodState === "string") state.lastFoodState = parsed.lastFoodState;
+      } catch (_) {}
+    }
+
+    function applyBodyState(nextState) {
+      document.body.classList.remove("state-safe", "state-danger", "state-neutral");
+      document.body.classList.add(`state-${nextState}`);
+      state.lastFoodState = nextState;
+    }
+
+    function findFood(nameRaw) {
+      const name = String(nameRaw || "").trim().toLowerCase();
+      if (!name) return null;
+      return FOOD_DB.find((item) => item.name === name) ||
+        FOOD_DB.find((item) => name.includes(item.name) || item.name.includes(name));
+    }
+
+    function renderFoodResult(item, sourceLabel) {
+      if (!item) {
+        el.foodResultTitle.textContent = "UNKNOWN FOOD";
+        el.foodWhy.textContent = "No exact match in local database.";
+        el.foodTip.textContent = "When unsure, avoid feeding and call your vet.";
+        el.resultCard.className = "status";
+        applyBodyState("neutral");
+        persist();
+        return;
+      }
+      const isDanger = item.status === "danger";
+      el.foodResultTitle.textContent = isDanger ? "KEEP LEO AWAY!" : "SAFE FOR LEO";
+      el.foodWhy.textContent = `${item.why} (${sourceLabel})`;
+      el.foodTip.textContent = item.tip;
+      el.resultCard.className = `status ${isDanger ? "danger" : "safe"}`;
+      applyBodyState(isDanger ? "danger" : "safe");
+      persist();
+    }
+
+    function weightMessage(kg) {
+      if (kg < 4) return "Leo is a bit light! Check his meals.";
+      if (kg <= 7.2) return "Perfect weight! Leo is looking fit.";
+      return "Leo is getting a bit chunky. Reduce treats today!";
+    }
+
+    function renderWeightStatus() {
+      const latest = state.weightHistory[0];
+      if (!latest) {
+        el.weightStatus.textContent = "No weight logged yet.";
+        return;
+      }
+      el.weightStatus.textContent = `${latest.kg.toFixed(1)} kg - ${weightMessage(latest.kg)}`;
+    }
+
+    function renderTreats() {
+      el.treatCount.textContent = String(state.treatCount);
+      el.treatWarning.textContent = state.treatCount > 3 ? "That's enough snacks for today, Leo!" : "";
+      el.treatWarning.style.color = state.treatCount > 3 ? "#dc2626" : "#0f172a";
+    }
+
+    function renderHistory() {
+      el.weightHistory.innerHTML = "";
+      if (!state.weightHistory.length) {
+        el.weightHistory.innerHTML = "<li>No entries yet.</li>";
+        return;
+      }
+      state.weightHistory.forEach((entry) => {
+        const li = document.createElement("li");
+        li.textContent = `${entry.date}: ${entry.kg.toFixed(1)} kg`;
+        el.weightHistory.appendChild(li);
+      });
+    }
+
+    async function openCamera() {
+      el.cameraBox.hidden = false;
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        el.cameraPreview.srcObject = cameraStream;
+      } catch (_) {
+        el.foodResultTitle.textContent = "CAMERA BLOCKED";
+        el.foodWhy.textContent = "Could not access camera on this device/browser.";
+        el.foodTip.textContent = "Use text search or grant camera permission.";
+      }
+    }
+
+    function closeCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+      }
+      cameraStream = null;
+      el.cameraPreview.srcObject = null;
+      el.cameraBox.hidden = true;
+    }
+
+    function simulateScan() {
+      const sample = FOOD_DB[Math.floor(Math.random() * FOOD_DB.length)];
+      el.foodInput.value = sample.name;
+      renderFoodResult(sample, "AI scan simulation");
+    }
+
+    function setTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabId));
+      document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.id === tabId));
+      el.callVet.classList.toggle("visible", tabId === "helpTab");
+    }
+
+    function bind() {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setTab(btn.dataset.tab));
+      });
+
+      el.searchFoodBtn.addEventListener("click", () => {
+        const food = findFood(el.foodInput.value);
+        renderFoodResult(food, "text search");
+      });
+
+      el.foodInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") el.searchFoodBtn.click();
+      });
+
+      el.scanFoodBtn.addEventListener("click", openCamera);
+      el.closeCameraBtn.addEventListener("click", closeCamera);
+      el.simulateScanBtn.addEventListener("click", simulateScan);
+
+      el.saveWeightBtn.addEventListener("click", () => {
+        const kg = Number(el.weightInput.value);
+        if (!kg || kg <= 0) return;
+        const now = new Date();
+        state.weightHistory.unshift({
+          kg,
+          date: now.toLocaleDateString()
+        });
+        state.weightHistory = state.weightHistory.slice(0, 5);
+        el.weightInput.value = "";
+        persist();
+        renderWeightStatus();
+        renderHistory();
+      });
+
+      el.addTreatBtn.addEventListener("click", () => {
+        state.treatCount += 1;
+        persist();
+        renderTreats();
+      });
+
+      el.resetTreatBtn.addEventListener("click", () => {
+        state.treatCount = 0;
+        persist();
+        renderTreats();
+      });
+    }
+
+    function registerServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    function init() {
+      hydrate();
+      applyBodyState(state.lastFoodState || "neutral");
+      renderWeightStatus();
+      renderTreats();
+      renderHistory();
+      bind();
+      registerServiceWorker();
+    }
+
+    init();
+  </script>
+</body>
+</html>
