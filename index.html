@@ -116,29 +116,6 @@
     }
     .status.safe { border-color: var(--safe); }
     .status.danger { border-color: var(--danger); background: #fef2f2; }
-    .status.loading {
-      border-color: #0ea5e9;
-      background: #eff6ff;
-    }
-    .spinner-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 10px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .spinner {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: 3px solid #bfdbfe;
-      border-top-color: #0284c7;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
     #foodResultTitle {
       font-size: 38px;
       font-weight: 900;
@@ -230,10 +207,6 @@
           <div id="foodResultTitle">Search a food item</div>
           <p><strong>Why:</strong> <span id="foodWhy">Leo Guard will explain if it is safe or toxic.</span></p>
           <p><strong>Leo Tip:</strong> <span id="foodTip">Always check before sharing your snack.</span></p>
-          <div id="globalSearchStatus" class="spinner-row" hidden>
-            <span class="spinner" aria-hidden="true"></span>
-            <span>Searching Global Database...</span>
-          </div>
         </div>
       </div>
     </section>
@@ -262,7 +235,7 @@
     <section id="helpTab" class="tab-panel">
       <div class="card">
         <h2>Settings / Help</h2>
-        <p><strong>Offline Ready:</strong> Red-alert foods work offline; global ingredient lookup needs internet.</p>
+        <p><strong>Offline Ready:</strong> Leo Guard runs fully on Leo's local food database.</p>
         <p><strong>Data Safety:</strong> Leo's weight and treat progress are saved on this device only.</p>
         <p><strong>Emergency:</strong> Use the button at the bottom to call your vet immediately.</p>
       </div>
@@ -272,55 +245,8 @@
   <a id="callVet" class="btn btn-danger" href="tel:+18001234567">Call Vet</a>
 
   <script>
-    const localSafetyList = [
-      { name: "chocolate", status: "danger", why: "Contains theobromine, which is toxic to dogs.", tip: "Keep all cocoa products far from Leo." },
-      { name: "grapes", status: "danger", why: "Can cause sudden kidney failure in dogs.", tip: "Never share raisins or grape snacks." },
-      { name: "raisins", status: "danger", why: "Highly toxic and linked to kidney failure.", tip: "Check cookies and cereals for hidden raisins." },
-      { name: "onions", status: "danger", why: "Damages red blood cells and causes anemia.", tip: "Avoid onion powder in seasoned food." },
-      { name: "garlic", status: "danger", why: "Can injure red blood cells and upset the stomach.", tip: "Skip garlic bread and garlic sauces." },
-      { name: "xylitol", status: "danger", why: "Can trigger severe low blood sugar and liver injury.", tip: "Check sugar-free gum and peanut butter labels." },
-      { name: "avocado", status: "danger", why: "Contains persin and high fat, risky for sensitive dogs.", tip: "Keep guacamole and pits away." },
-      { name: "macadamia nuts", status: "danger", why: "Can cause weakness, tremors, and vomiting.", tip: "Avoid all nut-mix leftovers." },
-      { name: "alcohol", status: "danger", why: "Affects nervous system and can be life-threatening.", tip: "Never let Leo lick spilled drinks." },
-      { name: "coffee", status: "danger", why: "Caffeine can cause dangerous heart and nerve symptoms.", tip: "Secure coffee grounds and cups." },
-      { name: "tea", status: "danger", why: "Caffeine in tea can overstimulate dogs.", tip: "Keep tea bags out of reach." },
-      { name: "cooked bones", status: "danger", why: "Can splinter and damage gut or throat.", tip: "Choose vet-approved chew options only." },
-      { name: "raw dough", status: "danger", why: "Expands in the stomach and may produce alcohol.", tip: "Do not let Leo near baking prep." },
-      { name: "candy", status: "danger", why: "Often contains sugar, chocolate, or xylitol.", tip: "Store sweets in closed cabinets." },
-      { name: "blueberries", status: "safe", why: "Low-calorie fruit with antioxidants.", tip: "Serve 2-3 berries at a time." },
-      { name: "carrots", status: "safe", why: "Crunchy, low-calorie, and rich in fiber.", tip: "Cut carrots into tiny bites to prevent choking." },
-      { name: "apple", status: "safe", why: "Good fiber and vitamins when seeds are removed.", tip: "Remove core and seeds first." },
-      { name: "banana", status: "safe", why: "Safe in moderation and easy to digest.", tip: "Small slices make ideal training rewards." },
-      { name: "pumpkin", status: "safe", why: "Supports digestion and stool quality.", tip: "Use plain pumpkin, not pie filling." },
-      { name: "cucumber", status: "safe", why: "Hydrating and low calorie snack.", tip: "Peel and slice thin for easier chewing." },
-      { name: "watermelon", status: "safe", why: "Hydrating fruit if seeds and rind are removed.", tip: "Offer seedless cubes only." },
-      { name: "sweet potato", status: "safe", why: "Nutritious and gentle when cooked plain.", tip: "Mash lightly with no spices." },
-      { name: "rice", status: "safe", why: "Plain cooked rice is easy on upset stomach.", tip: "Serve small portions with plain protein." },
-      { name: "chicken", status: "safe", why: "Lean protein if unseasoned and boneless.", tip: "Boil plain and shred into small pieces." },
-      { name: "salmon", status: "safe", why: "Good omega-3 source when cooked thoroughly.", tip: "Remove all bones before serving." },
-      { name: "egg", status: "safe", why: "Cooked egg is protein-rich and dog-safe.", tip: "Serve fully cooked, no butter or salt." },
-      { name: "oatmeal", status: "safe", why: "Can support digestion in moderate portions.", tip: "Use plain oats with water only." },
-      { name: "peanut butter", status: "safe", why: "Usually safe if xylitol-free.", tip: "Always check ingredient labels first." },
-      { name: "yogurt", status: "safe", why: "Plain unsweetened yogurt can be dog-safe.", tip: "Offer a spoonful and monitor tolerance." },
-      { name: "broccoli", status: "safe", why: "Safe in small amounts and contains vitamins.", tip: "Steam lightly and chop small." },
-      { name: "spinach", status: "safe", why: "Can be fed occasionally in tiny portions.", tip: "Steam and serve sparingly." },
-      { name: "strawberries", status: "safe", why: "Safe fruit treat with antioxidants.", tip: "Slice small and avoid sugary syrups." },
-      { name: "mushrooms", status: "danger", why: "Wild mushrooms can be highly toxic.", tip: "Treat unknown mushrooms as dangerous." }
-    ];
+    let localSafetyList = [];
 
-    const TOXIC_INGREDIENT_KEYWORDS = [
-      "onion",
-      "onion powder",
-      "garlic",
-      "garlic powder",
-      "xylitol",
-      "raisin",
-      "raisins",
-      "grape",
-      "grapes",
-      "chocolate",
-      "cocoa"
-    ];
     const STORAGE_KEY = "leo-guard.v2";
     const state = {
       lastFoodState: "neutral",
@@ -341,7 +267,6 @@
       foodWhy: $("foodWhy"),
       foodTip: $("foodTip"),
       resultCard: $("resultCard"),
-      globalSearchStatus: $("globalSearchStatus"),
       weightInput: $("weightInput"),
       saveWeightBtn: $("saveWeightBtn"),
       weightStatus: $("weightStatus"),
@@ -356,6 +281,26 @@
     };
 
     let cameraStream = null;
+
+    async function loadLocalSafetyList() {
+      try {
+        const response = await fetch("./food-database.json");
+        if (!response.ok) throw new Error("local-food-db-fetch-failed");
+        const rawData = await response.json();
+        const entries = Array.isArray(rawData) ? rawData : [];
+        localSafetyList = entries
+          .filter((item) => item && typeof item === "object")
+          .map((item) => ({
+            name: String(item.name || "").trim().toLowerCase(),
+            status: item.status === "danger" ? "danger" : "safe",
+            why: String(item.why || "").trim(),
+            tip: String(item.tip || "").trim()
+          }))
+          .filter((item) => item.name && item.why && item.tip);
+      } catch (_) {
+        localSafetyList = [];
+      }
+    }
 
     function persist() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -396,70 +341,12 @@
         localSafetyList.find((item) => name.includes(item.name) || item.name.includes(name));
     }
 
-    function setGlobalSearchLoading(isLoading) {
-      el.globalSearchStatus.hidden = !isLoading;
-      if (isLoading) {
-        el.resultCard.className = "status loading";
-        applyBodyState("neutral");
-      }
-    }
-
-    function normalizeIngredientText(ingredients) {
-      return ingredients
-        .join(" ")
-        .toLowerCase()
-        .replace(/[(),.;]/g, " ");
-    }
-
-    function analyzeIngredients(ingredients) {
-      const ingredientText = normalizeIngredientText(ingredients);
-      const matched = TOXIC_INGREDIENT_KEYWORDS.filter((keyword) => ingredientText.includes(keyword));
-      return Array.from(new Set(matched));
-    }
-
-    async function fetchGlobalFoodData(foodQuery) {
-      const encoded = encodeURIComponent(foodQuery);
-      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&json=1&page_size=5`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error("global-fetch-failed");
-      const data = await response.json();
-      if (!data || !Array.isArray(data.products) || !data.products.length) return null;
-
-      const productWithIngredients = data.products.find((product) => Array.isArray(product.ingredients_tags) && product.ingredients_tags.length) ||
-        data.products.find((product) => typeof product.ingredients_text === "string" && product.ingredients_text.trim());
-      if (!productWithIngredients) return { productName: data.products[0].product_name || foodQuery, ingredients: [] };
-
-      const ingredientPieces = [];
-      if (typeof productWithIngredients.ingredients_text === "string" && productWithIngredients.ingredients_text.trim()) {
-        ingredientPieces.push(...productWithIngredients.ingredients_text.split(/[,/]/g).map((part) => part.trim()).filter(Boolean));
-      }
-      if (Array.isArray(productWithIngredients.ingredients_tags)) {
-        productWithIngredients.ingredients_tags.forEach((tag) => {
-          const cleaned = String(tag || "").replace(/^en:/, "").replace(/-/g, " ").trim();
-          if (cleaned) ingredientPieces.push(cleaned);
-        });
-      }
-      return {
-        productName: productWithIngredients.product_name || foodQuery,
-        ingredients: Array.from(new Set(ingredientPieces))
-      };
-    }
-
     function renderUnknownItem() {
       el.foodResultTitle.textContent = "UNKNOWN ITEM";
-      el.foodWhy.textContent = "We can't verify this for Leo.";
+      el.foodWhy.textContent = "This isn't in Leo's local database.";
       el.foodTip.textContent = "To be safe, DON'T FEED it until you check with a vet.";
       el.resultCard.className = "status danger";
       applyBodyState("danger");
-      persist();
-    }
-
-    function renderOfflineUncommon() {
-      el.foodResultTitle.textContent = "OFFLINE SEARCH LIMIT";
-      el.foodWhy.textContent = "You're offline! I can only check common toxic items right now.";
-      el.foodTip.textContent = "Connect to Wi-Fi to search the world database.";
-      el.resultCard.className = "status";
-      applyBodyState("neutral");
       persist();
     }
 
@@ -482,36 +369,7 @@
       persist();
     }
 
-    function renderGlobalResult(foodQuery, globalData) {
-      if (!globalData) {
-        renderUnknownItem();
-        return;
-      }
-
-      const ingredientHits = analyzeIngredients(globalData.ingredients);
-      if (ingredientHits.length) {
-        renderFoodResult({
-          status: "danger",
-          why: `Safety Filter found risky ingredients: ${ingredientHits.join(", ")}.`,
-          tip: "Avoid feeding this item and contact your vet if Leo already ate some."
-        }, "Open Food Facts + Safety Filter");
-        return;
-      }
-
-      if (!globalData.ingredients.length) {
-        renderUnknownItem();
-        return;
-      }
-
-      const preview = globalData.ingredients.slice(0, 4).join(", ");
-      renderFoodResult({
-        status: "safe",
-        why: `No toxic keyword hits detected in listed ingredients for ${globalData.productName || foodQuery}.`,
-        tip: `Ingredients sampled: ${preview || "none"}`
-      }, "Open Food Facts + Safety Filter");
-    }
-
-    async function runFoodSearch() {
+    function runFoodSearch() {
       const query = String(el.foodInput.value || "").trim();
       if (!query) return;
 
@@ -520,21 +378,7 @@
         renderFoodResult(localMatch, "local red-alert list");
         return;
       }
-
-      if (!navigator.onLine) {
-        renderOfflineUncommon();
-        return;
-      }
-
-      try {
-        setGlobalSearchLoading(true);
-        const globalData = await fetchGlobalFoodData(query);
-        renderGlobalResult(query, globalData);
-      } catch (_) {
-        renderUnknownItem();
-      } finally {
-        setGlobalSearchLoading(false);
-      }
+      renderUnknownItem();
     }
 
     function weightMessage(kg) {
@@ -660,6 +504,10 @@
     }
 
     function simulateScan() {
+      if (!localSafetyList.length) {
+        renderUnknownItem();
+        return;
+      }
       const sample = localSafetyList[Math.floor(Math.random() * localSafetyList.length)];
       el.foodInput.value = sample.name;
       renderFoodResult(sample, "AI scan simulation");
@@ -723,8 +571,9 @@
       });
     }
 
-    function init() {
+    async function init() {
       hydrate();
+      await loadLocalSafetyList();
       applyBodyState(state.lastFoodState || "neutral");
       renderWeightStatus();
       renderTreats();

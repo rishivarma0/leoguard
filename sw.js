@@ -1,5 +1,5 @@
-const CACHE_NAME = "leo-guard-v2";
-const OFFLINE_ASSETS = ["./", "./index.html", "./manifest.json", "./sw.js"];
+const CACHE_NAME = "leo-guard-v4";
+const OFFLINE_ASSETS = ["./", "./index.html", "./manifest.json", "./sw.js", "./food-database.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
